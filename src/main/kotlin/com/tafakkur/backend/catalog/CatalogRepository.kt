@@ -49,6 +49,14 @@ interface BookRepository : JpaRepository<Book, UUID> {
         """
     )
     fun findByAuthor(@Param("author") author: String, pageable: Pageable): Page<Book>
+
+    @Query(
+        """
+        select b from Book b
+        where b.isPublished = true and b.bookType = :type
+        """
+    )
+    fun findByBookType(@Param("type") type: BookType, pageable: Pageable): Page<Book>
 }
 
 @Repository
