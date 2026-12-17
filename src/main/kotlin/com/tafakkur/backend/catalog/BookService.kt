@@ -21,6 +21,8 @@ data class BookViewDto(
     val author: String,
     val description: String?,
     val category: String?,
+    val bookType: String,
+    val filmUrl: String?,
     val isPaid: Boolean,
     val priceCoins: Long,
     val premiumOnly: Boolean,
@@ -55,6 +57,10 @@ class BookService(
         books.findByAuthor(author.trim(), pageable).map { it.toDto() }
 
     @Transactional(readOnly = true)
+    fun byType(type: BookType, pageable: Pageable): Page<BookViewDto> =
+        books.findByBookType(type, pageable).map { it.toDto() }
+
+    @Transactional(readOnly = true)
     fun get(bookId: UUID): BookViewDto =
         books.findById(bookId).orElseThrow { ApiException.notFound("BOOK_NOT_FOUND") }.toDto()
 
@@ -75,7 +81,7 @@ class BookService(
     }
 
     @Transactional(readOnly = true)
-    fun accessInfo(userId: UUID, bookId: UUID): Map<String, Any> {
+    fun accessInfo(userId: UUID, bookId: UUID): Map<String, Any?> {
         val book = books.findById(bookId).orElseThrow { ApiException.notFound("BOOK_NOT_FOUND") }
         val allowed = runCatching { assertCanRead(userId, book) }.isSuccess
         val view = book.toDto()
@@ -84,7 +90,8 @@ class BookService(
             "hasPdf" to view.hasPdf,
             "hasAudio" to view.hasAudio,
             "hasFilm" to view.hasFilm,
-            "hasCartoon" to view.hasCartoon
+            "hasCartoon" to view.hasCartoon,
+            "filmUrl" to view.filmUrl
         )
     }
 
@@ -98,6 +105,7 @@ class BookService(
             "pdf" to book.pdfKey?.let { files.sign(it) },
             "audio" to book.audioKey?.let { files.sign(it) },
             "film" to book.filmKey?.let { files.sign(it) },
+            "filmUrl" to book.filmUrl,
             "cartoon" to book.cartoonKey?.let { files.sign(it) },
             "ttsReady" to (book.ttsStatus == TtsStatus.READY)
         )
@@ -163,6 +171,8 @@ class BookService(
         author = author,
         description = description,
         category = category?.name,
+        bookType = bookType.name,
+        filmUrl = filmUrl,
         isPaid = isPaid,
         priceCoins = priceCoins,
         premiumOnly = premiumOnly,
@@ -170,7 +180,7 @@ class BookService(
         ratingCount = ratingCount,
         hasPdf = pdfKey != null,
         hasAudio = audioKey != null || ttsStatus == TtsStatus.READY,
-        hasFilm = filmKey != null,
+        hasFilm = filmKey != null || filmUrl != null,
         hasCartoon = cartoonKey != null
     )
 }
