@@ -48,6 +48,24 @@ class BookController(private val service: BookService) {
         PageRequest.of(page.coerceAtLeast(0), size.coerceIn(1, 100), Sort.by("createdAt").descending())
     )
 
+    /** Bosh sahifa tepasidagi kitob turlari. */
+    @GetMapping("/types")
+    fun types(): List<String> = BookType.values().map { it.name }
+
+    @GetMapping("/by-type")
+    fun byType(
+        @RequestParam type: String,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int
+    ): org.springframework.data.domain.Page<BookViewDto> {
+        val parsed = runCatching { BookType.valueOf(type.trim().uppercase()) }
+            .getOrElse { throw ApiException.badRequest("INVALID_BOOK_TYPE", "type: DARSLIK, ADABIY yoki QOSHIMCHA") }
+        return service.byType(
+            parsed,
+            PageRequest.of(page.coerceAtLeast(0), size.coerceIn(1, 100), Sort.by("createdAt").descending())
+        )
+    }
+
     @GetMapping("/{id}")
     fun get(@PathVariable id: UUID) = service.get(id)
 
