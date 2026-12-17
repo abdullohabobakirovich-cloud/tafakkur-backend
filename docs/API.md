@@ -50,13 +50,15 @@ Kitob yaratish javobida `notifications` maydoni yuborilgan xabarlar sonini ko'rs
 | Method | Endpoint | Tavsif |
 |---|---|---|
 | GET | `/books?q=&categoryId=&paid=&page=&size=` | Katalog |
+| GET | `/books/types` | Bosh sahifa kitob turlari: `DARSLIK`, `ADABIY`, `QOSHIMCHA` |
+| GET | `/books/by-type?type=DARSLIK&page=&size=` | Shu turdagi kitoblar (bosh sahifa bo‘limi) |
 | GET | `/books/by-author?author=&page=&size=` | Muallif nomiga bosilganda — shu muallifning barcha kitoblari |
 | GET | `/books/{id}` | Kitob tafsiloti |
 | GET | `/books/popular?limit=10` | Eng ko'p ochilganlar |
 | GET | `/books/recommended?limit=10` | Tavsiya etilganlar |
 | GET | `/books/{id}/read` | Imzolangan PDF URL (huquq tekshiriladi) |
 | GET | `/books/{id}/audio` | Imzolangan audio URL |
-| GET | `/books/{id}/media` | `{pdf?, audio?, film?, cartoon?, ttsReady}` |
+| GET | `/books/{id}/media` | `{pdf?, audio?, film?, filmUrl?, cartoon?, ttsReady}` — `filmUrl` Telegram kanalidagi video havolasi |
 | GET | `/books/{id}/access` | `{allowed, hasPdf, hasAudio, hasFilm, hasCartoon}` |
 | POST | `/books/{id}/purchase` | Tanga bilan sotib olish |
 | POST | `/books/{id}/favorite` | Sevimlilar |
@@ -107,7 +109,8 @@ Kitob yaratish javobida `notifications` maydoni yuborilgan xabarlar sonini ko'rs
 | PUT | `/admin/books/{id}` | Tahrirlash, narx, premium flag |
 | DELETE | `/admin/books/{id}` | O'chirish (arxiv) |
 | POST | `/admin/books/import` | Bulk JSON/CSV yuklash |
-| PATCH | `/admin/books/{id}/media` | PDF/audio/film/multfilm kalitlari |
+| PATCH | `/admin/books/{id}/media` | PDF/audio/film/multfilm kalitlari va `filmUrl` |
+| POST | `/admin/books/{id}/upload/{kind}` | `multipart/form-data` — fayl yuklash: `kind = cover\|pdf\|audio\|film\|cartoon` (maks. 200 MB) |
 | PUT | `/admin/books/{id}/quiz` | `{title?, passingScore, isActive, questions: [{prompt, options, correctIndex, explanation?}]}` |
 | GET | `/admin/books/{id}/quiz` | Testni to'g'ri javoblar bilan ko'rish |
 | DELETE | `/admin/books/{id}/quiz` | Testni o'chirish |
@@ -132,4 +135,4 @@ Referalga oid: `PROMO_CODE_INVALID`, `SELF_REFERRAL_FORBIDDEN`, `ALREADY_REFERRE
 Kitobga oid: `BOOK_NOT_PURCHASED`, `INSUFFICIENT_COINS`, `PREMIUM_REQUIRED`.
 Yangi: `INVALID_BOOKMARK_KIND`, `BOOKMARK_NOT_FOUND`, `REVIEW_NOT_FOUND`, `QUIZ_NOT_FOUND`, `QUIZ_INACTIVE`, `QUIZ_EMPTY`, `ANSWERS_COUNT_INVALID`, `ANSWER_INDEX_INVALID`, `CERTIFICATE_NOT_FOUND`, `DAILY_BONUS_ALREADY_CLAIMED`, `NOTIFICATION_NOT_FOUND`.
 
-Kunlik bonus: kirish paytida avtomatik olinadi; qo'shimcha ravishda `POST /me/daily-bonus` ham bor. 1 kun o'tkazib yuborilsa ketma-ketlik 1-kunga qaytadi. Standart: 1-kun 5, 2-kun 10, ... 10-kun 50 tanga (`app_settings` orqali o'zgartiriladi).
+Kunlik bonus: kirish paytida avtomatik olinadi; qo'shimcha ravishda `POST /me/daily-bonus` ham bor. **2 kun ketma-ket kirmasa ketma-ketlik 1-kunga qaytadi** (`daily_bonus_grace_days=2`). Standart: 1-kun 5, 2-kun 10, ... 10-kun 50 tanga (`app_settings` orqali o'zgartiriladi).
