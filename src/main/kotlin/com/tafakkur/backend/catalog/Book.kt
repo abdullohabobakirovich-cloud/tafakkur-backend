@@ -16,6 +16,9 @@ import java.util.UUID
 
 enum class TtsStatus { NONE, QUEUED, READY, FAILED }
 
+/** Bosh sahifadagi kitob turlari: darslik, adabiy va qo'shimcha kitoblar. */
+enum class BookType { DARSLIK, ADABIY, QOSHIMCHA }
+
 @Entity
 @Table(name = "categories")
 class Category(
@@ -56,6 +59,10 @@ class Book(
     @JoinColumn(name = "category_id")
     var category: Category? = null,
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "book_type", nullable = false)
+    var bookType: BookType = BookType.ADABIY,
+
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
         name = "book_tags",
@@ -75,6 +82,10 @@ class Book(
 
     @Column(name = "film_key")
     var filmKey: String? = null,
+
+    /** Telegram kanalidagi video havolasi — ilova ichidagi pleerga uzatiladi. */
+    @Column(name = "film_url", length = 500)
+    var filmUrl: String? = null,
 
     @Column(name = "cartoon_key")
     var cartoonKey: String? = null,
