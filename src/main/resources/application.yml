@@ -1,0 +1,49 @@
+spring:
+  application:
+    name: tafakkur-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/tafakkur}
+    username: ${DB_USER:tafakkur}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none   # sxemani Flyway boshqaradi
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: public
+  flyway:
+    enabled: true
+    locations: classpath:db/migrations
+    baseline-on-migrate: true
+
+server:
+  port: ${PORT:8080}
+  error:
+    include-message: never
+
+security:
+  jwt:
+    secret: ${JWT_SECRET}
+    access-token-minutes: 30
+    refresh-token-days: 14
+
+app:
+  bootstrap:
+    admin:
+      phone: ${ADMIN_PHONE:+998900000099}
+      password: ${ADMIN_PASSWORD}
+      full-name: ${ADMIN_FULL_NAME:Super Admin}
+  storage:
+    type: ${STORAGE_TYPE:local}
+    local-path: ${STORAGE_PATH:./storage}
+    bucket: ${S3_BUCKET:tafakkur}
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:3000,http://localhost:8080}
+  payment:
+    webhook-secret: ${PAYMENT_WEBHOOK_SECRET}
+
+logging:
+  level:
+    com.tafakkur: DEBUG
