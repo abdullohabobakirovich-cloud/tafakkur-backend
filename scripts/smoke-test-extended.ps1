@@ -1,7 +1,8 @@
 # Kengaytirilgan chekish: referal, profil, premium, admin bloklash/sovg'a, imzolangan media havolalar.
 $ErrorActionPreference = "Stop"
 $base = "http://localhost:8080/api/v1"
-$envFile = Join-Path (Split-Path -Parent $PSScriptRoot) ".env"
+$root = Split-Path -Parent $PSScriptRoot
+$envFile = Join-Path $root ".env"
 if (Test-Path $envFile) {
     Get-Content $envFile | ForEach-Object {
         if ($_ -match '^\s*([^#=]+?)\s*=\s*(.*?)\s*$') {
@@ -28,6 +29,22 @@ function Call($method, $path, $body, $token) {
 function Must($cond, $label) {
     if (-not $cond) { throw "XATO: $label" }
     Write-Host "   OK: $label"
+}
+
+# PS 5.1 da Invoke-RestMethod -Form yo'q, shuning uchun multipart bodyni o'zimiz yig'amiz.
+function Upload($id, $kind, $token) {
+    $boundary = "----TafakkurBoundary$suffix"
+    $head = [Text.Encoding]::ASCII.GetBytes("--$boundary`r`nContent-Disposition: form-data; name=`"file`"; filename=`"sample.pdf`"`r`nContent-Type: application/pdf`r`n`r`n")
+    $content = [Text.Encoding]::ASCII.GetBytes("%PDF-1.4 smoke test")
+    $tail = [Text.Encoding]::ASCII.GetBytes("`r`n--$boundary--`r`n")
+    $body = [byte[]]($head + $content + $tail)
+    $h = @{ "Authorization" = "Bearer $token"; "Content-Type" = "multipart/form-data; boundary=$boundary" }
+    try {
+        return @{ ok = $true; data = Invoke-RestMethod -Uri "$base/admin/books/$id/upload/$kind" -Method Post -Headers $h -Body $body }
+    } catch {
+        $code = if ($_.Exception.Response) { [int]$_.Exception.Response.StatusCode } else { 0 }
+        return @{ ok = $false; code = $code; msg = $_.Exception.Message }
+    }
 }
 
 Write-Host "0) Admin login..."
@@ -208,5 +225,32 @@ $delNotif = Call Delete "/notifications/$($mine[0].id)" $null $tokenA
 Must $delNotif.ok "xabar o'chirildi"
 $on = Call Patch "/notifications/settings" @{ newBookNotifications = $true } $tokenA
 Must $on.ok "xabarlar qayta yoqildi"
+
+Write-Host "20) Kitob turlari (bosh sahifa)..."
+$types = Call Get "/books/types" $null $null
+Must ($types.ok -and $types.data -contains "DARSLIK" -and $types.data -contains "ADABIY" -and $types.data -contains "QOSHIMCHA") "turlar: $($types.data -join ', ')"
+$typeBook = Call Post "/admin/books" @{
+    title = "Darslik $suffix"; author = "Darslik muallifi $suffix"
+    bookType = "DARSLIK"; isPaid = $false; filmUrl = "https://t.me/tafakkur_sample/123"
+} $admin
+$byType = Call Get "/books/by-type?type=DARSLIK&size=100" $null $null
+$foundType = @($byType.data.content | Where-Object { $_.id -eq $typeBook.data.id })
+Must ($typeBook.ok -and $byType.ok -and $foundType.Count -eq 1) "darslik turi bo'yicha topildi"
+$typeDetail = Call Get "/books/$($typeBook.data.id)" $null $null
+Must ($typeDetail.data.bookType -eq "DARSLIK" -and $typeDetail.data.filmUrl -like "https://t.me/*") "film havolasi saqlandi"
+
+Write-Host "21) Admin fayl yuklash..."
+$up = Upload $typeBook.data.id "pdf" $admin
+Must ($up.ok -and $up.data.key -like "pdf_*") "PDF yuklandi: $($up.data.key)"
+$upAudio = Upload $typeBook.data.id "audio" $admin
+Must ($upAudio.ok -and $upAudio.data.key -like "audio_*") "audio yuklandi"
+$media = Call Get "/books/$($typeBook.data.id)/read" $null $tokenA
+Must ($media.ok -and $media.data.pdf -like "*exp=*" -and $media.data.filmUrl -like "https://t.me/*") "imzolangan PDF havolasi + filmUrl olindi"
+
+Write-Host "22) Kunlik bonus: 2 kun kirmasa 1-kunga qaytadi..."
+$resetSql = "UPDATE users SET last_bonus_date = current_date - 3, bonus_streak = 5 WHERE public_id = $($rA.data.user.publicId);"
+& py "$root\scripts\pg-query.py" $resetSql | Out-Null
+$reset = Call Post "/me/daily-bonus" $null $tokenA
+Must ($reset.ok -and $reset.data.streak -eq 1) "2 kun o'tkazib yuborilganda streak=1 (olindi: $($reset.data.streak))"
 
 Write-Host "TUGADI: kengaytirilgan oqimlar ham ishladi."
