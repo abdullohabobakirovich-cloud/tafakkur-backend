@@ -2,12 +2,14 @@ package com.tafakkur.backend.admin
 
 import com.tafakkur.backend.catalog.Book
 import com.tafakkur.backend.catalog.BookRepository
+import com.tafakkur.backend.catalog.BookType
 import com.tafakkur.backend.catalog.Category
 import com.tafakkur.backend.catalog.CategoryRepository
 import com.tafakkur.backend.catalog.Tag
 import com.tafakkur.backend.catalog.TagRepository
 import com.tafakkur.backend.catalog.TtsStatus
 import com.tafakkur.backend.common.ApiException
+import com.tafakkur.backend.config.StorageService
 import com.tafakkur.backend.learning.BookQuiz
 import com.tafakkur.backend.learning.BookQuizRepository
 import com.tafakkur.backend.learning.BookReviewRepository
@@ -31,6 +33,7 @@ import org.springframework.data.domain.PageRequest
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.multipart.MultipartFile
 import java.time.Instant
 import java.util.UUID
 
@@ -52,7 +55,8 @@ class AdminService(
     private val quizzes: BookQuizRepository,
     private val quizQuestions: QuizQuestionRepository,
     private val reviews: BookReviewRepository,
-    private val notifications: NotificationService
+    private val notifications: NotificationService,
+    private val storage: StorageService
 ) {
     private fun log(action: String, entity: String, entityId: String? = null, details: Map<String, Any> = emptyMap()) {
         audit.save(
@@ -98,6 +102,11 @@ class AdminService(
     }
 
     // ---------- Kitoblar ----------
+    private fun parseBookType(value: String?): BookType =
+        if (value.isNullOrBlank()) BookType.ADABIY
+        else runCatching { BookType.valueOf(value.trim().uppercase()) }
+            .getOrElse { throw ApiException.badRequest("INVALID_BOOK_TYPE", "bookType: DARSLIK, ADABIY yoki QOSHIMCHA bo'lishi kerak") }
+
     @Transactional
     fun createBook(req: BookRequest): Map<String, Any> {
         requireAdmin()
@@ -105,6 +114,8 @@ class AdminService(
             title = req.title.trim(),
             author = req.author.trim(),
             description = req.description?.trim(),
+            bookType = parseBookType(req.bookType),
+            filmUrl = req.filmUrl?.trim()?.ifBlank { null },
             coverKey = req.coverKey,
             pdfKey = req.pdfKey,
             audioKey = req.audioKey,
@@ -143,6 +154,8 @@ class AdminService(
         val book = books.findById(id).orElseThrow { ApiException.notFound("BOOK_NOT_FOUND") }
         book.title = req.title.trim(); book.author = req.author.trim()
         req.description?.let { book.description = it.trim() }
+        book.bookType = parseBookType(req.bookType)
+        req.filmUrl?.let { book.filmUrl = it.trim().ifBlank { null } }
         book.isPaid = req.isPaid
         book.priceCoins = if (req.isPaid) req.priceCoins.coerceAtLeast(0) else 0
         book.premiumOnly = req.premiumOnly
@@ -174,9 +187,33 @@ class AdminService(
         req.filmKey?.let { book.filmKey = it }
         req.cartoonKey?.let { book.cartoonKey = it }
         req.ttsStatus?.let { runCatching { book.ttsStatus = TtsStatus.valueOf(it.uppercase()) } }
+        req.filmUrl?.let { book.filmUrl = it.trim().ifBlank { null } }
         books.save(book)
         log("BOOK_MEDIA", "book", id.toString())
         return mapOf("id" to id.toString(), "status" to "ok")
+    }
+
+    /** PDF, audio, muqova, kino yoki multfilm faylini yuklaydi. */
+    @Transactional
+    fun uploadMedia(id: UUID, kind: String, file: MultipartFile): Map<String, Any> {
+        requireAdmin()
+        val book = books.findById(id).orElseThrow { ApiException.notFound("BOOK_NOT_FOUND") }
+        if (file.isEmpty) throw ApiException.badRequest("EMPTY_FILE", "Fayl bo'sh")
+        if (file.size > 200L * 1024 * 1024) throw ApiException.badRequest("FILE_TOO_LARGE", "Fayl 200 MB dan katta")
+        val key = storage.store(file, kind.lowercase())
+        when (kind.trim().lowercase()) {
+            "cover" -> book.coverKey = key
+            "pdf" -> book.pdfKey = key
+            "audio" -> book.audioKey = key
+            "film" -> book.filmKey = key
+            "cartoon" -> book.cartoonKey = key
+            else -> throw ApiException.badRequest(
+                "INVALID_MEDIA_KIND", "kind: cover, pdf, audio, film yoki cartoon bo'lishi kerak"
+            )
+        }
+        books.save(book)
+        log("BOOK_UPLOAD", "book", id.toString(), mapOf("kind" to kind, "key" to key, "size" to file.size))
+        return mapOf("id" to id.toString(), "kind" to kind.lowercase(), "key" to key, "size" to file.size)
     }
 
     // ---------- Kitob testi ----------
