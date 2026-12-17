@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.multipart.MultipartFile
 import java.util.UUID
 
 @RestController
@@ -35,6 +36,14 @@ class AdminController(private val service: AdminService) {
 
     @PatchMapping("/books/{id}/media")
     fun updateMedia(@PathVariable id: UUID, @RequestBody req: MediaRequest) = service.updateMedia(id, req)
+
+    /** kind: cover | pdf | audio | film | cartoon — faylni yuklaydi va kitobga biriktiradi. */
+    @PostMapping("/books/{id}/upload/{kind}")
+    fun uploadMedia(
+        @PathVariable id: UUID,
+        @PathVariable kind: String,
+        @RequestParam("file") file: MultipartFile
+    ) = service.uploadMedia(id, kind, file)
 
     // Kitob testi (sertifikat uchun)
     @PutMapping("/books/{id}/quiz")
