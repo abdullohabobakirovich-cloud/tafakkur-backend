@@ -40,7 +40,7 @@ Ta'lim ilovasi **Tafakkur** uchun faqat backend (API + ma'lumotlar bazasi). Fron
 - To'lov qilinganda `payments` yozuvi yaratilib, tasdiqlangach hisobga tanga qo'shiladi.
 - Tanga bilan: pullik kitob yoki premium plan sotib olinadi.
 - Admin sovg'a qilishi ham alohida tranzaksiya sifatida qayd etiladi.
-- **Kunlik bonus:** tizimga kirganda avtomatik beriladi (yoki `POST /me/daily-bonus`). Ketma-ket 1-kun 5, 2-kun 10, ... 10-kun 50 tanga. **1 kun kirmasaga ketma-ketlik 1-kunga qaytadi.**
+- **Kunlik bonus:** tizimga kirganda avtomatik beriladi (yoki `POST /me/daily-bonus`). Ketma-ket 1-kun 5, 2-kun 10, ... 10-kun 50 tanga. **2 kun ketma-ket kirmasaga ketma-ketlik 1-kunga qaytadi.**
 
 Barcha summalar `app_settings` jadvalidan olinadi (qattiq kod yo'q).
 
@@ -89,7 +89,7 @@ Muhit o'zgaruvchilari (`.env` da belgilanadi):
 | `STORAGE_PATH` | Fayllar saqlanadigan papka |
 | `TFAKKUR_SVC_PASSWORD` | Faqat Windows dagi mahalliy xizmat hisobi paroli |
 
-Flyway migratsiyalari ishga tushirishda avtomatik bajariladi (`V1` sxema, `V2` seed, `V3` yangi funksiyalar, `V4` bildirishnomalar).
+Flyway migratsiyalari ishga tushirishda avtomatik bajariladi (`V1` sxema, `V2` seed, `V3` yangi funksiyalar, `V4` bildirishnomalar, `V5` kitob turlari va yuklash).
 
 **Uyqu/tizim qayta ishga tushishi uchun (tavsiya etiladi):**
 
@@ -108,7 +108,7 @@ olmaydi — uzluksiz ishlash uchun VPS/server kerak.
 
 ```powershell
 powershell -File scripts\smoke-test.ps1           # asosiy oqimlar
-powershell -File scripts\smoke-test-extended.ps1  # referal, profil, premium, media, xatcho'p, baho, test, sertifikat, kunlik bonus, bildirishnoma
+powershell -File scripts\smoke-test-extended.ps1  # referal, profil, premium, media, xatcho'p, baho, test, sertifikat, kunlik bonus, bildirishnoma, kitob turlari, yuklash
 ```
 
 `GET /health` → `{"status":"UP", ...}`. Sinovlar tasdiqlagan:
@@ -121,7 +121,7 @@ powershell -File scripts\smoke-test-extended.ps1  # referal, profil, premium, me
 - Kunlik bonus (kuniga 1 marta, ikkinchi urinish → 409)
 - Muallif bo'yicha kitoblar, matn/audio xatcho'pi, fikr va 1-5 baho (kitob reytingi avtomatik yangilanadi)
 - Kitobni tugatish, test, 100% natijada yuklab olinadigan PDF sertifikat
-- Flyway `V1`+`V2`+`V3`+`V4` migratsiyalari va barcha API javoblari
+- Flyway `V1`+`V2`+`V3`+`V4`+`V5` migratsiyalari va barcha API javoblari
 
 API hujjatlari: **Swagger UI** — `http://localhost:8080/swagger-ui/index.html`, JSON — `http://localhost:8080/v3/api-docs`. Qisqa ro'yxat: `docs/API.md`.
 
@@ -133,6 +133,7 @@ API hujjatlari: **Swagger UI** — `http://localhost:8080/swagger-ui/index.html`
 - `db/migrations/V2__seed.sql` — boshlang'ich plan va sovrinlar
 - `db/migrations/V3__features.sql` — xatcho'p, baho, test/sertifikat, kunlik bonus
 - `db/migrations/V4__notifications.sql` — yangi kitob bildirishnomalari
+- `db/migrations/V5__book_types_uploads.sql` — kitob turlari, video havola, 2 kunlik bonus imtiyozi
 - `docker-compose.yml` — mahalliy PostgreSQL + MinIO
 
 ## Keyingi qadamlar
@@ -142,9 +143,10 @@ API hujjatlari: **Swagger UI** — `http://localhost:8080/swagger-ui/index.html`
 3. ✅ Asosiy va kengaytirilgan API sinovlari (ikki skript ham o'tadi).
 4. ✅ Xatcho'p, muallif kitoblari, fikr/baho, test + PDF sertifikat, kunlik bonus.
 5. ✅ Yangi kitob bildirishnomasi: avtomatik xabar, o'qilmaganlar soni, sozlama.
-6. Haqiqiy to'lov provideri (Click/Payme/Uzcard) adapteri — hozir `payUrl` placeholder.
-7. TTS navbati va 6000+ kitob bulk import (`POST /api/v1/admin/books/import`).
-8. Production: `JWT_SECRET`, admin paroli, `PAYMENT_WEBHOOK_SECRET` ni almashtirish;
+6. ✅ Kitob turlari (darslik/adabiy/qo'shimcha), admin PDF/audio/video yuklash, Telegram video havolasi.
+7. Haqiqiy to'lov provideri (Click/Payme/Uzcard) adapteri — hozir `payUrl` placeholder.
+8. TTS navbati va 6000+ kitob bulk import (`POST /api/v1/admin/books/import`).
+9. Production: `JWT_SECRET`, admin paroli, `PAYMENT_WEBHOOK_SECRET` ni almashtirish;
    TLS/terminatsiya va monitoring qo'shish.
 
 > Eslatma: 6000+ kitob kontenti hozircha yuklanmaydi — admin keyinchalik bulk import endpoint orqali qo'shadi.
