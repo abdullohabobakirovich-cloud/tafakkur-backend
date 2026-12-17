@@ -106,7 +106,7 @@ com.tafakkur.backend
 - **Muallif:** `author` erkin matn bo'lgani uchun alohida jadval yo'q; `GET /books/by-author?author=` shunchaki `lower(author)` bo'yicha aniq moslik qidiradi. Qidiruv panelidan `GET /search?q=...` ham ishlaydi.
 - **Fikr/baho:** `book_reviews` da `(user, book)` unique; trigger `books.rating_avg`/`rating_count` ni avtomatik yangilaydi. Admin fikrni o'chirishi mumkin.
 - **Test va sertifikat:** admin `PUT /admin/books/{id}/quiz` orqali savollarni yuklaydi (to'g'ri javob indeksi faqat admin API'da). Foydalanuvchi avval `POST /books/{id}/complete` qiladi, keyin testni topshiradi. 100% (yoki admin belgilagan `passingScore`) natijada `certificates` yozuvi va PDFBox + ichiga kiritilgan DejaVu Sans shrifti bilan haqiqiy PDF yaratiladi; fayl imzolangan URL orqali olinadi.
-- **Kunlik bonus:** `users.bonus_streak` + `last_bonus_date`; kirish paytida avtomatik yoki `POST /me/daily-bonus`. 1 kun o'tkazib yuborilsa `streak = 1`. Summalar `app_settings` dan olinadi.
+- **Kunlik bonus:** `users.bonus_streak` + `last_bonus_date`; kirish paytida avtomatik yoki `POST /me/daily-bonus`. Keyinchalik foydalanuvchi talabi bilan imtiyoz 2 kunga oshirildi: 2 kun ketma-ket kirmasa `streak = 1`. Summalar `app_settings` dan olinadi.
 
 ## 11. Bildirishnomalar (V4)
 
@@ -116,11 +116,19 @@ com.tafakkur.backend
 - `PATCH /notifications/settings` orqali yangi kitob xabarlarini o'chirish/yoqish mumkin (`users.new_book_notifications`).
 - Xabarlar faqat ilova ichida (in-app); push/email hozircha yo'q — frontend ularni `unread-count` orqali ko'rsatishi mumkin.
 
-## 12. Bosqichlar
+## 12. Kitob turlari va media yuklash (V5)
+
+- `books.book_type` (`DARSLIK`, `ADABIY`, `QOSHIMCHA`) bosh sahifadagi uch bo'limga mos keladi. `GET /books/types` va `GET /books/by-type?type=` orqali olinadi; admin `bookType` maydoni bilan belgilaydi (bo'sh bo'lsa `ADABIY`).
+- `POST /admin/books/{id}/upload/{kind}` (`cover|pdf|audio|film|cartoon`) faylni `StorageService` orqali diskka yozadi va tegishli kalitni kitobga biriktiradi (maks. 200 MB). Fayllar avvalgidek HMAC-imzolangan vaqtli URL bilan olinadi.
+- `books.film_url` — Telegram kanalidagi video havolasi. Backend uni saqlaydi va `/books/{id}/media` hamda `/books/{id}/read` javobida qaytaradi; video ilova ichidagi pleerda ko'rsatiladi (backend Telegram’ga proxy qilmaydi).
+- `app_settings.daily_bonus_grace_days = 2` — ketma-ketlik 2 kungacha saqlanadi, undan keyin 1-kunga qaytadi.
+
+## 13. Bosqichlar
 
 1. **Baza + auth + user + referral** (bazadan boshlanadigan asos).
 2. Catalog + search + o'qish/audio URL.
 3. Wallet + payment webhook + premium.
 4. Admin + statistika + audit.
 5. V3: xatcho'p, fikr/baho, kitob testi + PDF sertifikat, kunlik bonus.
-6. Bulk import + TTS navbati (agar kerak bo'lsa).
+6. V4: yangi kitob bildirishnomalari; V5: kitob turlari, yuklash, 2 kunlik bonus imtiyozi.
+7. Bulk import + TTS navbati (agar kerak bo'lsa).
