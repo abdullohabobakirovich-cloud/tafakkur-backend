@@ -5,6 +5,8 @@ data class BookRequest(
     val author: String,
     val description: String? = null,
     val category: String? = null,
+    val bookType: String? = null,
+    val filmUrl: String? = null,
     val tags: List<String> = emptyList(),
     val isPaid: Boolean = false,
     val priceCoins: Long = 0,
@@ -22,6 +24,7 @@ data class MediaRequest(
     val pdfKey: String? = null,
     val audioKey: String? = null,
     val filmKey: String? = null,
+    val filmUrl: String? = null,
     val cartoonKey: String? = null,
     val ttsStatus: String? = null
 )
